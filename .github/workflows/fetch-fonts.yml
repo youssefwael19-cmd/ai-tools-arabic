@@ -1,0 +1,35 @@
+name: Fetch self-hosted fonts
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/fetch-fonts.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fonts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the font files from the live site
+        run: |
+          mkdir -p public/fonts
+          for f in plex-arabic-300 plex-arabic-400 plex-arabic-500 plex-arabic-600 plex-arabic-700 plex-latin-300 plex-latin-400 plex-latin-500 plex-latin-600 plex-latin-700; do
+            curl -fsSL "https://ai-tools-arabic.vercel.app/fonts/$f.woff2" -o "public/fonts/$f.woff2"
+          done
+          ls -l public/fonts
+      - name: Commit the font files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/fonts
+          if git diff --cached --quiet; then
+            echo "Fonts already in the repo"
+          else
+            git commit -m "Add self-hosted IBM Plex Sans Arabic font files"
+            git push
+          fi
